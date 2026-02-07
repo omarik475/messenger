@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Soft Messenger</title>
+
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+  background: linear-gradient(135deg, #e3f2fd, #fce4ec);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: Arial, sans-serif;
+}
+
+.app {
+  width: 340px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  overflow: hidden;
+}
+
+.header {
+  background: #90caf9;
+  padding: 14px;
+  text-align: center;
+  font-weight: bold;
+  color: #0d47a1;
+}
+
+.content {
+  padding: 20px;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+
+button {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #64b5f6;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #42a5f5;
+}
+
+.messages {
+  height: 220px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+.msg {
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.me {
+  color: #1565c0;
+  font-weight: bold;
+}
+
+.footer {
+  display: flex;
+  gap: 6px;
+}
+
+.footer input {
+  margin: 0;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app" id="app"></div>
+
+<script>
+var app = document.getElementById("app");
+
+var users = JSON.parse(localStorage.getItem("users") || "{}");
+var messages = JSON.parse(localStorage.getItem("messages") || "[]");
+var currentUser = localStorage.getItem("currentUser");
+
+function showAuth() {
+  app.innerHTML =
+    '<div class="header">Авторизация</div>' +
+    '<div class="content">' +
+      '<input id="login" placeholder="Логин">' +
+      '<input id="password" type="password" placeholder="Пароль">' +
+      '<button onclick="auth()">Войти / Создать</button>' +
+    '</div>';
+}
+
+function auth() {
+  var login = document.getElementById("login").value;
+  var password = document.getElementById("password").value;
+
+  if (!login || !password) {
+    alert("Заполни все поля");
+    return;
+  }
+
+  if (!users[login]) {
+    users[login] = password;
+  } else if (users[login] !== password) {
+    alert("Неверный пароль");
+    return;
+  }
+
+  localStorage.setItem("users", JSON.stringify(users));
+  localStorage.setItem("currentUser", login);
+  currentUser = login;
+  showChat();
+}
+
+function showChat() {
+  app.innerHTML =
+    '<div class="header">' +
+      currentUser +
+      ' <span style="float:right;cursor:pointer" onclick="logout()">⎋</span>' +
+    '</div>' +
+    '<div class="content">' +
+      '<div class="messages" id="messages"></div>' +
+      '<div class="footer">' +
+        '<input id="text" placeholder="Сообщение...">' +
+        '<button onclick="send()">➤</button>' +
+      '</div>' +
+    '</div>';
+  render();
+}
+
+function send() {
+  var text = document.getElementById("text").value;
+  if (!text) return;
+
+  messages.push({
+    user: currentUser,
+    text: text
+  });
+
+  localStorage.setItem("messages", JSON.stringify(messages));
+  document.getElementById("text").value = "";
+  render();
+}
+
+function render() {
+  var box = document.getElementById("messages");
+  box.innerHTML = "";
+
+  for (var i = 0; i < messages.length; i++) {
+    var m = messages[i];
+    var div = document.createElement("div");
+    div.className = "msg";
+    div.innerHTML =
+      "<span class='me'>" + m.user + ":</span> " + m.text;
+    box.appendChild(div);
+  }
+
+  box.scrollTop = box.scrollHeight;
+}
+
+function logout() {
+  localStorage.removeItem("currentUser");
+  currentUser = null;
+  showAuth();
+}
+
+if (currentUser) showChat();
+else showAuth();
+</script>
+
+</body>
+</html>
